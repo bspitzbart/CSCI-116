@@ -246,6 +246,12 @@ scores <- do.call(rbind, lapply(model_names, function(model_name) {
 scores <- scores[order(scores$Test_RMSE), ]
 print(scores, row.names = FALSE)
 
+# 12_0 Summaries
+summary(ols_trend_fit)
+summary(ols_weekday_fit)
+summary(arima_fit)
+summary(ets_fit)
+summary(prophet_fit)
 # ------------------------------------------------------------
 # 12. Prepare data for plots
 # ------------------------------------------------------------
