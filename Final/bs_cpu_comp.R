@@ -37,6 +37,11 @@ dat <- dat[order(dat$date), ]
 if (anyDuplicated(dat$date)) {
   stop("Duplicate dates found. Resolve these before fitting.")
 }
+ggplot(dat, aes(x = date, y = cpu_hours / 1000)) +
+  geom_point(alpha = 0.4) +
+  labs(x = "Time", y = "cpu_hours/1000") +
+  theme_minimal() +
+  theme(aspect.ratio = 0.25)
 
 # ------------------------------------------------------------
 # 2. Define training and testing periods
@@ -473,7 +478,7 @@ prophet_future <- data.frame(ds = future_dates)
 prophet_full_output <- predict(prophet_full_fit, prophet_future)
 
 pred_prophet <- as.numeric(prophet_full_output$yhat)
-
+prophet_plot_components(m, forecast)
 # ------------------------------------------------------------
 # Weekly seasonal-naive baseline
 # ------------------------------------------------------------
@@ -503,8 +508,8 @@ forecast_models <- c(
   "OLS_Weekday",
   "ARIMA",
   "ETS",
-  "Prophet",
-  "SeasonalNaive"
+  "Prophet"
+#  "SeasonalNaive"
 )
 
 forecast_summary_1yr <- do.call(rbind, lapply(
@@ -597,7 +602,7 @@ ggsave(
 # Plot observed data from 2026 onward and the 365-day forecasts
 # ------------------------------------------------------------
 
-plot_start <- as.Date("2026-09-01")
+plot_start <- as.Date("2026-01-01")
 
 history_plot <- full_data[full_data$date >= plot_start, ]
 names(history_plot) <- c("date", "value")

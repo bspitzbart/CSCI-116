@@ -1,98 +1,91 @@
 ################################################################### 
-# Final - correlation (FRESCO)
+# Final - panel data correlation and prediction (FRESCO)
 # CSCI-E-116
 # Brad Spitzbart
 # 12/17/2026
 ################################################################### 
-setwd("C:/Users/brs416/Desktop/CSCI-E-116_bigdata/Final")
+#setwd("C:/Users/brs416/Desktop/CSCI-E-116_bigdata/Final")
 
 library(arrow)
 library(dplyr)
 library(tidyr)
 library(ggplot2)
+library(patchwork)
 
-ds <- arrow::open_dataset(
-  file.path(getwd(), "2023-04"),
-  format = "parquet",
-  unify_schemas = TRUE
-)
+# read and prepare data - skip to saved csv for grading
+# ds <- arrow::open_dataset(
+#   file.path(getwd(), "2023-04"),
+#   format = "parquet",
+#   unify_schemas = TRUE
+# )
+# 
+# df <- collect(ds)
+# # keep only one row for each jid
+# df <- df |>
+#   dplyr::group_by(jid) |>
+#   dplyr::slice_max(order_by = time, n = 1, with_ties = FALSE) |>
+#   dplyr::ungroup()
+# # check exit codes
+# table(factor(
+#   df$exitcode,
+#   levels = c("COMPLETED", "TIMEOUT", "CANCELLED", "NODE_FAIL", "FAILED")
+# ))
+# # might only want COMPLETED jobs, but keep all for now because queue time will be useful.
+# 
+# 
+# # find queue and run times
+# df <- df |>
+#   dplyr::mutate(
+#     dplyr::across(
+#       c(submit_time, start_time, end_time),
+#       ~ as.POSIXct(.x, format = "%Y-%m-%d %H:%M:%S", tz = "UTC")
+#     ),
+#     queue_time = as.numeric(difftime(start_time, submit_time, units = "secs")),
+#     run_time   = as.numeric(difftime(end_time, start_time, units = "secs"))
+#   )
+# #exploratory
+# plot(df$ncores,df$run_time)
+# plot(df$ncores,df$queue_time)
+# 
+# # discrete values cause problems
+# #ggplot(dplyr::filter(df, ncores < 10), aes(x = ncores)) +
+# #  geom_histogram(binwidth = 5) +
+# #  labs(x = "ncores", y = "Count", title = "ncores") +
+# #  theme_minimal()
+# #ggplot(dplyr::filter(df, queue_time < 500), aes(x = queue_time)) +
+# #  geom_histogram(binwidth = 10) +
+# #  labs(x = "queue_time (seconds)", y = "Count", title = "Queue time") +
+# #  theme_minimal()
+# #ggplot(dplyr::filter(df, run_time > 600), aes(x = queue_time)) +
+# #  geom_histogram() +
+# #  labs(x = "run_time (seconds)", y = "Count", title = "Run time") +
+# #  theme_minimal()
+# #ggplot(
+# #  dplyr::filter(df, run_time >= 600, run_time < 10000, exitcode == "COMPLETED"),
+# #  aes(x = run_time)
+# #) +
+# #  geom_histogram() +
+# #  labs(
+# #    x = "run_time (seconds)",
+# #    y = "Count",
+# #    title = "Completed jobs with run time under 10 minutes"
+# #  ) +
+# #  theme_minimal()
+# 
+# # yes, only use completed and run_times between 600 and 10000 sec
+# df_sub <- df |>
+#   dplyr::filter(
+#     run_time >= 600,
+#     run_time < 10000,
+#     exitcode == "COMPLETED"
+#   )
+# # save for later
+# write.csv(df_sub, "fresco_df.csv", row.names = FALSE)
 
-df <- collect(ds)
-# keep only one row for each jid
-df <- df |>
-  dplyr::group_by(jid) |>
-  dplyr::slice_max(order_by = time, n = 1, with_ties = FALSE) |>
-  dplyr::ungroup()
-# check exit codes
-table(factor(
-  df$exitcode,
-  levels = c("COMPLETED", "TIMEOUT", "CANCELLED", "NODE_FAIL", "FAILED")
-))
-# might only want COMPLETED jobs, but keep all for now because queue time will be useful.
-
-
-# find queue and run times
-df <- df |>
-  dplyr::mutate(
-    dplyr::across(
-      c(submit_time, start_time, end_time),
-      ~ as.POSIXct(.x, format = "%Y-%m-%d %H:%M:%S", tz = "UTC")
-    ),
-    queue_time = as.numeric(difftime(start_time, submit_time, units = "secs")),
-    run_time   = as.numeric(difftime(end_time, start_time, units = "secs"))
-  )
-#exploratory
-plot(df$ncores,df$run_time)
-plot(df$ncores,df$queue_time)
+# jump right to input data
+df_sub <- read.csv("fresco_df.csv")
 # correlations
 vars <- c("queue_time", "run_time", "ncores", "timelimit", "value_memused")
-
-corr <- cor(
-  df[, vars],
-  use = "pairwise.complete.obs",
-  method = "pearson"
-)
-corrplot::corrplot(
-  corr,
-  method = "color",
-  type = "upper",
-  addCoef.col = "black",
-  tl.col = "black",
-  tl.srt = 45
-)
-
-# discrete values cause problems
-ggplot(dplyr::filter(df, ncores < 10), aes(x = ncores)) +
-  geom_histogram(binwidth = 5) +
-  labs(x = "ncores", y = "Count", title = "ncores") +
-  theme_minimal()
-ggplot(dplyr::filter(df, queue_time < 500), aes(x = queue_time)) +
-  geom_histogram(binwidth = 10) +
-  labs(x = "queue_time (seconds)", y = "Count", title = "Queue time") +
-  theme_minimal()
-ggplot(dplyr::filter(df, run_time > 600), aes(x = queue_time)) +
-  geom_histogram() +
-  labs(x = "run_time (seconds)", y = "Count", title = "Run time") +
-  theme_minimal()
-ggplot(
-  dplyr::filter(df, run_time >= 600, run_time < 10000, exitcode == "COMPLETED"),
-  aes(x = run_time)
-) +
-  geom_histogram() +
-  labs(
-    x = "run_time (seconds)",
-    y = "Count",
-    title = "Completed jobs with run time under 10 minutes"
-  ) +
-  theme_minimal()
-
-# yes, only use completed and run_times between 600 and 10000 sec
-df_sub <- df |>
-  dplyr::filter(
-    run_time >= 600,
-    run_time < 10000,
-    exitcode == "COMPLETED"
-  )
 corr <- cor(
   df_sub[, vars],
   use = "pairwise.complete.obs",
@@ -106,6 +99,22 @@ corrplot::corrplot(
   tl.col = "black",
   tl.srt = 45
 )
+
+plot_variable <- function(variable) {
+  ggplot(df_sub, aes(x = time, y = .data[[variable]])) +
+    geom_point(alpha = 0.4) +
+    #labs(x = "Time", y = variable, title = paste(variable, "vs. time")) +
+    labs(x = "Time", y = variable) +
+    theme_minimal()
+}
+
+p1 <- print(plot_variable("queue_time"))
+p2 <- print(plot_variable("run_time"))
+p3 <- print(plot_variable("timelimit"))
+p4 <- print(plot_variable("ncores"))
+p5 <- print(plot_variable("value_memused"))
+
+patchwork::wrap_plots(p1, p2, p3, p4, p5, ncol = 2, nrow = 3)
 
 # start some fits
 model_df <- df_sub |>
